@@ -5,7 +5,8 @@
   "license": "MIT or Apache-2.0",
   "files": [
     "dist",
-    "LICENSE_*"
+    "LICENSE_*",
+    "css.d.ts"
   ],
   "type": "module",
   "main": "./dist/index.js",
@@ -21,16 +22,28 @@
       "import": "./dist/index.solid.jsx",
       "require": "./dist/index.solid.jsx"
     },
-    "./css": "./dist/index.css",
-    "./css/variables": "./dist/variables.css",
-    "./css/button": "./dist/button.css",
-    "./css/modal": "./dist/modal.css"
+    "./css": {
+      "types": "./css.d.ts",
+      "default": "./dist/index.css"
+    },
+    "./css/variables": {
+      "types": "./css.d.ts",
+      "default": "./dist/variables.css"
+    },
+    "./css/button": {
+      "types": "./css.d.ts",
+      "default": "./dist/button.css"
+    },
+    "./css/modal": {
+      "types": "./css.d.ts",
+      "default": "./dist/modal.css"
+    }
   },
   "scripts": {
     "prepublishOnly": "pnpm build",
     "build": "tsup",
     "watch": "tsup --watch",
-    "ts:check": "tsc --noEmit",
+    "ts:check": "tsc --noEmit && tsc --noEmit --module esnext --moduleResolution bundler --noUncheckedSideEffectImports --skipLibCheck tests/css-imports.ts",
     "format": "prettier --write \"./**/*.{js,jsx,ts,tsx,json,html,css}\" --ignore-path .gitignore",
     "format:check": "prettier --check \"./**/*.{js,jsx,ts,tsx,json,html,css}\" --ignore-path .gitignore"
   },
