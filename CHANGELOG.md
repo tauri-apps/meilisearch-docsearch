@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.8.2]
+
+- [`df9f8d9`](https://github.com/tauri-apps/meilisearch-docsearch/commit/df9f8d9e19a125064bf554134fcb68b16967d17f) ([#223](https://github.com/tauri-apps/meilisearch-docsearch/pull/223) by [@MaxonT](https://github.com/tauri-apps/meilisearch-docsearch/../../MaxonT)) fix CSS import when using `noUncheckedSideEffectImports`
+
 ## \[0.8.1]
 
 - [`496e63e`](https://github.com/tauri-apps/meilisearch-docsearch/commit/496e63eb8e95b891915e6379a86b687cc2274293) ([#209](https://github.com/tauri-apps/meilisearch-docsearch/pull/209) by [@tony140407](https://github.com/tauri-apps/meilisearch-docsearch/../../tony140407)) Use AbortController to cancel outdated search requests, preventing race conditions and reducing unnecessary network usage.
