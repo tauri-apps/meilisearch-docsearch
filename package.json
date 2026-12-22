@@ -52,7 +52,7 @@
     "format:check": "prettier --check \"./**/*.{js,jsx,ts,tsx,json,html,css}\" --ignore-path .gitignore"
   },
   "dependencies": {
-    "meilisearch": "0.50.0"
+    "meilisearch": "0.64.2"
   },
   "peerDependencies": {
     "@solidjs/web": "^2.0.6",
