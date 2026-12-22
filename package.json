@@ -52,13 +52,26 @@
     "format:check": "prettier --check \"./**/*.{js,jsx,ts,tsx,json,html,css}\" --ignore-path .gitignore"
   },
   "dependencies": {
-    "meilisearch": "0.50.0",
-    "solid-js": "1.9.6"
+    "meilisearch": "0.50.0"
+  },
+  "peerDependencies": {
+    "@solidjs/web": "^2.0.6",
+    "solid-js": "^2.0.6"
+  },
+  "peerDependenciesMeta": {
+    "@solidjs/web": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    }
   },
   "devDependencies": {
+    "@solidjs/compiler": "2.0.5",
+    "@solidjs/web": "2.0.6",
     "esbuild": "0.25.3",
-    "esbuild-plugin-solid": "0.6.0",
     "prettier": "3.5.3",
+    "solid-js": "2.0.6",
     "tsup": "8.4.0",
     "typescript": "5.8.3"
   },

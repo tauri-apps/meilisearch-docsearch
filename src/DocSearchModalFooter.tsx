@@ -19,49 +19,54 @@ export type FooterTranslations = Partial<{
 
 export const DocSearchModalFooter: Component<{
   translations?: FooterTranslations;
-}> = ({ translations = {} }) => {
-  const {
-    selectText = "to select",
-    selectKeyAriaLabel = "Enter key",
-    navigateText = "to navigate",
-    navigateUpKeyAriaLabel = "Arrow up",
-    navigateDownKeyAriaLabel = "Arrow down",
-    closeText = "to close",
-    closeKeyAriaLabel = "Escape key",
-    poweredByText = "Powered by",
-  } = translations;
-
+}> = (props) => {
   return (
     <>
       <span class="docsearch-modal-footer-commands">
         <li>
           <kbd class="docsearch-modal-footer-commands-key">
-            <EnterIcon aria-label={selectKeyAriaLabel} />
+            <EnterIcon
+              aria-label={props.translations?.selectKeyAriaLabel ?? "Enter key"}
+            />
           </kbd>
           <span class="docsearch-modal-footer-commands-label">
-            {selectText}
+            {props.translations?.selectText ?? "to select"}
           </span>
         </li>
         <li>
           <kbd class="docsearch-modal-footer-commands-key">
-            <DownIcon aria-label={navigateDownKeyAriaLabel} />
+            <DownIcon
+              aria-label={
+                props.translations?.navigateDownKeyAriaLabel ?? "Arrow down"
+              }
+            />
           </kbd>
           <kbd class="docsearch-modal-footer-commands-key">
-            <UpIcon aria-label={navigateUpKeyAriaLabel} />
+            <UpIcon
+              aria-label={
+                props.translations?.navigateUpKeyAriaLabel ?? "Arrow up"
+              }
+            />
           </kbd>
           <span class="docsearch-modal-footer-commands-label">
-            {navigateText}
+            {props.translations?.navigateText ?? "to navigate"}
           </span>
         </li>
         <li>
           <kbd class="docsearch-modal-footer-commands-key">
-            <EscIcon aria-label={closeKeyAriaLabel} />
+            <EscIcon
+              aria-label={props.translations?.closeKeyAriaLabel ?? "Escape key"}
+            />
           </kbd>
-          <span class="docsearch-modal-footer-commands-label">{closeText}</span>
+          <span class="docsearch-modal-footer-commands-label">
+            {props.translations?.closeText ?? "to close"}
+          </span>
         </li>
       </span>
       <span class="docsearch-modal-footer-logo">
-        <span class="docsearch-modal-footer-logo-label">{poweredByText}</span>
+        <span class="docsearch-modal-footer-logo-label">
+          {props.translations?.poweredByText ?? "Powered by"}
+        </span>
         <a href="https://www.meilisearch.com/">
           <MeilisearchLightIcon class="docsearch-modal-footer-logo-icon docsearch-modal-footer-logo-light" />
           <MeilisearchDarkIcon class="docsearch-modal-footer-logo-icon docsearch-modal-footer-logo-dark" />
