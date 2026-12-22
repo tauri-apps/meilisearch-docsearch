@@ -1,21 +1,17 @@
-import { Accessor, onCleanup, onMount } from "solid-js";
+import { Accessor, createEffect, flush } from "solid-js";
 import { isAlt, isAppleDevice, isCtrl, isMeta } from "./utils";
 
 export type DocSearchHotKeys = string[] | false;
 
-export function useDocSearchHotKeys({
-  isOpen,
-  onOpen,
-  onClose,
-  onInput,
-  hotKeys,
-}: {
+export function useDocSearchHotKeys(options: {
   isOpen: Accessor<boolean>;
   onOpen: () => void;
   onClose: () => void;
   onInput: (query: string) => void;
   hotKeys: DocSearchHotKeys;
+  environment?: typeof window;
 }) {
+  const { isOpen, onOpen, onClose, onInput } = options;
   function isEditingContent(event: KeyboardEvent): boolean {
     const element = event.target as HTMLElement;
     const tagName = element.tagName;
@@ -29,6 +25,7 @@ export function useDocSearchHotKeys({
   }
 
   function isHotKey(event: KeyboardEvent): boolean {
+    const { hotKeys } = options;
     const modsAndkeys =
       hotKeys && hotKeys.map((k) => k.toLowerCase().split("+"));
 
@@ -72,21 +69,29 @@ export function useDocSearchHotKeys({
     return false;
   }
 
-  function onKeyDown(e: KeyboardEvent) {
+  function onKeyDown(e: KeyboardEvent, view: Window) {
     if ((e.key === "Escape" && isOpen()) || isHotKey(e)) {
       e.preventDefault();
       if (isOpen()) {
         onClose();
-      } else if (!document.body.classList.contains("docsearch--active")) {
-        // We check that no other DocSearch modal is showing before opening
-        // another one.
-        const selectedText = window.getSelection();
-        if (selectedText) onInput(selectedText.toString());
-        onOpen();
+      } else if (!view.document.body.classList.contains("docsearch--active")) {
+        // Other listeners for this key event need to see the active modal.
+        flush(() => {
+          const selectedText = view.getSelection();
+          if (selectedText) onInput(selectedText.toString());
+          onOpen();
+        });
       }
     }
   }
 
-  onMount(() => window.addEventListener("keydown", onKeyDown));
-  onCleanup(() => window.removeEventListener("keydown", onKeyDown));
+  createEffect(
+    () => options.environment,
+    (environment) => {
+      const view = environment ?? window;
+      const handleKeyDown = (event: KeyboardEvent) => onKeyDown(event, view);
+      view.addEventListener("keydown", handleKeyDown);
+      return () => view.removeEventListener("keydown", handleKeyDown);
+    },
+  );
 }

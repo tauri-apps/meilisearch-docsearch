@@ -1,11 +1,11 @@
-import { Component, createSignal } from "solid-js";
+import { Component, createSignal, Show } from "solid-js";
 import { ButtonTranslations, DocSearchButton } from "./DocSearchButton";
 import {
   useDocSearchHotKeys as useHotKeys,
   DocSearchHotKeys,
 } from "./useDocSearchHotKeys";
 import { DocSearchModal, ModalTranslations } from "./DocSearchModal";
-import { Portal } from "solid-js/web";
+import { Portal } from "@solidjs/web";
 import { SearchParams } from "meilisearch";
 
 export interface DocSearchProps {
@@ -57,7 +57,8 @@ export type DocSearchTranslations = Partial<{
 const DEFAULT_HOTKEYS = ["ctrl+k", "s", "/"];
 
 export const DocSearch: Component<DocSearchProps> = (props) => {
-  const { environment = window, hotKeys = DEFAULT_HOTKEYS } = props;
+  const environment = () => props.environment ?? window;
+  const hotKeys = () => props.hotKeys ?? DEFAULT_HOTKEYS;
 
   const [isOpen, setIsOpen] = createSignal(false);
   const [initialQuery, setInitialQuery] = createSignal<string | undefined>();
@@ -66,7 +67,7 @@ export const DocSearch: Component<DocSearchProps> = (props) => {
   const onClose = () => setIsOpen(false);
   const onInput = (query: string) => setInitialQuery(query);
   const onClick = () => {
-    const selectedText = window.getSelection();
+    const selectedText = environment().getSelection();
     if (selectedText) setInitialQuery(selectedText.toString());
     setIsOpen(true);
   };
@@ -76,26 +77,31 @@ export const DocSearch: Component<DocSearchProps> = (props) => {
     onOpen,
     onClose,
     onInput,
-    hotKeys,
+    get environment() {
+      return props.environment;
+    },
+    get hotKeys() {
+      return hotKeys();
+    },
   });
 
   return (
     <>
       <DocSearchButton
-        translations={props?.translations?.button}
-        hotKeys={hotKeys}
+        translations={props.translations?.button}
+        hotKeys={hotKeys()}
         onClick={onClick}
       />
-      {isOpen() && (
-        <Portal mount={environment.document.body}>
+      <Show when={isOpen()}>
+        <Portal mount={environment().document.body}>
           <DocSearchModal
             {...props}
             initialQuery={initialQuery()}
             onClose={onClose}
-            translations={props?.translations?.modal}
+            translations={props.translations?.modal}
           />
         </Portal>
-      )}
+      </Show>
     </>
   );
 };

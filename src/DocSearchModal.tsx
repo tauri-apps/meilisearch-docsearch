@@ -4,8 +4,7 @@ import {
   createSignal,
   For,
   Match,
-  onCleanup,
-  onMount,
+  onSettled,
   Show,
   Switch,
 } from "solid-js";
@@ -20,14 +19,8 @@ import {
 } from "./DocSearchModalSearchBox";
 import { EnterIcon } from "./icons/Enter";
 import { useSearchClient } from "./useSearchClient";
-import trapFocus from "./useTrapFocus";
+import trapFocus from "./trapFocus";
 import * as utils from "./utils";
-
-// DO NOT REMOVE!!
-// A trick to keep the bundler from removing the import
-// see https://www.solidjs.com/guides/typescript#use___
-const _d_ = false;
-if (_d_) trapFocus;
 
 export type ModalTranslations = Partial<{ linkToTheResultAriaLabel: string }> &
   FooterTranslations &
@@ -55,43 +48,20 @@ enum ScreenState {
   EmptyQuery,
 }
 
-export const DocSearchModal: Component<DocSearchModalProps> = ({
-  host,
-  apiKey,
-  indexUid,
-  clientAgents,
-  searchParams,
-  environment = window,
-  debounceDuration = 200,
-  checkCompositionEvent = false,
-  translations = {},
-  onClose,
-  initialQuery,
-}) => {
-  const { linkToTheResultAriaLabel = "Link to the result" } = translations;
-
-  onMount(() => document.body.classList.add("docsearch--active"));
-  onCleanup(() => document.body.classList.remove("docsearch--active"));
-
-  let containerRef: HTMLInputElement | undefined;
+export const DocSearchModal: Component<DocSearchModalProps> = (props) => {
+  const environment = () => props.environment ?? window;
 
   // We rely on a CSS property to set the modal height to the full viewport height
   // because all mobile browsers don't compute their height the same way.
   // See https://css-tricks.com/the-trick-to-viewport-units-on-mobile/
-  let modalRef: HTMLInputElement | undefined;
+  let modalRef: HTMLDivElement | undefined;
   function setFullViewportHeight() {
     if (modalRef) {
-      const vh = window.innerHeight * 0.01;
+      const vh = environment().innerHeight * 0.01;
       modalRef.style.setProperty("--docsearch-vh", `${vh}px`);
     }
   }
-  onMount(() => {
-    setFullViewportHeight();
-    window.addEventListener("resize", setFullViewportHeight);
-  });
-  onCleanup(() => window.removeEventListener("resize", setFullViewportHeight));
-
-  const searchClient = useSearchClient({ host, apiKey, clientAgents });
+  const searchClient = useSearchClient(props);
   const [loading, setLoading] = createSignal(false);
   const [query, setQuery] = createSignal("");
   const [activeItemIndex, setActiveItemIndex] = createSignal(0);
@@ -100,15 +70,10 @@ export const DocSearchModal: Component<DocSearchModalProps> = ({
   const [screenState, setScreenState] = createSignal<ScreenState>(
     ScreenState.EmptyQuery,
   );
-  const numberOfHits = () => hits().length;
 
   // AbortController for cancelling previous search requests
   let abortController: AbortController | null = null;
-
-  // Cancel ongoing requests when component unmounts
-  onCleanup(() => {
-    abortController?.abort();
-  });
+  let searchTimeout: ReturnType<typeof setTimeout> | undefined;
 
   function onKeyDown(
     e: KeyboardEvent & {
@@ -118,29 +83,24 @@ export const DocSearchModal: Component<DocSearchModalProps> = ({
   ) {
     // keyCode is deprecated but several documents recommend keyCode for this IME use case
     // See: https://developer.mozilla.org/en-US/docs/Web/API/Element/keydown_event#keydown_events_with_ime
-    if (checkCompositionEvent && (e.isComposing || e.keyCode === 229)) {
+    if (props.checkCompositionEvent && (e.isComposing || e.keyCode === 229)) {
       return;
     }
 
     // select previous/next item
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       e.preventDefault();
-      const down = e.key === "ArrowDown";
-      setActiveItemIndex((index) => {
-        if (down && index === numberOfHits() - 1) {
-          return 0;
-        }
-        if (!down && index === 0) {
-          return numberOfHits() - 1;
-        }
+      const count = hits().length;
+      if (count === 0) return;
+      const offset = e.key === "ArrowDown" ? 1 : -1;
+      const nextIndex = setActiveItemIndex(
+        (index) => (index + offset + count) % count,
+      );
 
-        return index + (down ? 1 : -1);
-      });
-
-      document
-        .getElementById(`docsearch-hit-item-${activeItemIndex()}`)
+      environment()
+        .document.getElementById(`docsearch-hit-item-${nextIndex}`)
         ?.scrollIntoView({
-          block: activeItemIndex() === 0 ? "center" : "nearest",
+          block: nextIndex === 0 ? "center" : "nearest",
           behavior: "smooth",
         });
     }
@@ -149,27 +109,25 @@ export const DocSearchModal: Component<DocSearchModalProps> = ({
     if (e.key === "Enter") {
       e.preventDefault();
 
-      if (hits().length === 0) return;
-
-      const url = hits()[activeItemIndex()].url;
+      const url = hits()[activeItemIndex()]?.url;
 
       if (!url) return;
 
       // if ctrl key is pressed, open the result in a new tab and focus it
       if (e.ctrlKey || e.metaKey) {
-        const windowRef = environment.open(url, "_blank", "noopener");
+        const windowRef = environment().open(url, "_blank", "noopener");
         windowRef?.focus();
       } else if (e.shiftKey) {
         // else if shift key is pressed, open the result in a new window
-        environment.open(url, "_blank", "noopener");
+        environment().open(url, "_blank", "noopener");
       } else {
         // else open the result in the same window
-        environment.location.assign(url);
+        environment().location.assign(url);
       }
 
       // close the modal
       if (!e.shiftKey && !e.ctrlKey && !e.metaKey) {
-        onClose && onClose();
+        props.onClose?.();
       }
     }
   }
@@ -183,8 +141,10 @@ export const DocSearchModal: Component<DocSearchModalProps> = ({
   }
 
   function onReset() {
+    clearTimeout(searchTimeout);
     abortController?.abort();
     abortController = null;
+    setQuery("");
     resetState();
   }
 
@@ -196,14 +156,14 @@ export const DocSearchModal: Component<DocSearchModalProps> = ({
 
     setLoading(true);
     searchClient()
-      .index(indexUid)
+      .index(props.indexUid)
       .search(
         query,
         {
           attributesToHighlight: ["*"],
           attributesToCrop: [`content`],
           cropLength: 30,
-          ...searchParams,
+          ...props.searchParams,
         },
         {
           signal: abortController.signal,
@@ -248,16 +208,25 @@ export const DocSearchModal: Component<DocSearchModalProps> = ({
       });
   }
 
-  const debouncedSearch = !debounceDuration
-    ? search
-    : utils.debounce(search, debounceDuration);
+  onSettled(() => {
+    const view = environment();
+    view.document.body.classList.add("docsearch--active");
+    setFullViewportHeight();
+    view.addEventListener("resize", setFullViewportHeight);
 
-  if (initialQuery) {
-    onMount(() => {
+    const initialQuery = props.initialQuery;
+    if (initialQuery) {
       setQuery(initialQuery);
       search(initialQuery);
-    });
-  }
+    }
+
+    return () => {
+      clearTimeout(searchTimeout);
+      abortController?.abort();
+      view.document.body.classList.remove("docsearch--active");
+      view.removeEventListener("resize", setFullViewportHeight);
+    };
+  });
 
   function onInput(
     e: InputEvent & {
@@ -265,39 +234,46 @@ export const DocSearchModal: Component<DocSearchModalProps> = ({
       target: Element;
     },
   ) {
-    const query = e.currentTarget?.value;
-    setQuery(query);
-
+    const query = e.currentTarget.value;
     if (!query) {
       onReset();
       return;
     }
 
-    debouncedSearch(query);
+    setQuery(query);
+    clearTimeout(searchTimeout);
+    const delay = props.debounceDuration ?? 200;
+    if (delay) {
+      searchTimeout = setTimeout(() => search(query), delay);
+    } else {
+      search(query);
+    }
   }
 
   return (
     <div
       class="docsearch-modal-container"
       role="button"
-      tabIndex={0}
-      ref={modalRef}
-      onMouseDown={(e) => e.target === e.currentTarget && onClose && onClose()}
+      tabindex={0}
+      ref={(element) => {
+        modalRef = element;
+      }}
+      onMouseDown={(e) => e.target === e.currentTarget && props.onClose?.()}
     >
-      <div class="docsearch-modal" use:trapFocus={{ environment }}>
+      <div class="docsearch-modal" onKeyDown={trapFocus}>
         <header class="docsearch-modal-search-container">
           <DocSearchModalSearchBox
-            loading={loading}
-            query={query}
+            loading={loading()}
+            query={query()}
             onInput={onInput}
             onKeyDown={onKeyDown}
             onReset={onReset}
-            onClose={onClose}
-            translations={translations}
+            onClose={props.onClose}
+            translations={props.translations}
           />
         </header>
 
-        <main class="docsearch-modal-search-hits-container" ref={containerRef}>
+        <main class="docsearch-modal-search-hits-container">
           <Switch>
             <Match when={screenState() === ScreenState.EmptyQuery}>
               <div class="docsearch-modal-empty-query" />
@@ -351,22 +327,27 @@ export const DocSearchModal: Component<DocSearchModalProps> = ({
                         {(hit) => (
                           <li
                             role="option"
-                            aria-selected={hit.index === activeItemIndex()}
+                            aria-selected={
+                              hit.index === activeItemIndex() ? "true" : "false"
+                            }
                             id={`docsearch-hit-item-${hit.index}`}
                             onMouseEnter={() => setActiveItemIndex(hit.index)}
-                            class="docsearch-modal-search-hits-item"
-                            classList={{
-                              "docsearch-modal-search-hits-item--active":
-                                hit.index === activeItemIndex(),
-                            }}
+                            class={
+                              hit.index === activeItemIndex()
+                                ? "docsearch-modal-search-hits-item docsearch-modal-search-hits-item--active"
+                                : "docsearch-modal-search-hits-item"
+                            }
                           >
                             <a
                               href={hit.url || "#"}
-                              aria-label={linkToTheResultAriaLabel}
-                              onclick={(e) => {
+                              aria-label={
+                                props.translations?.linkToTheResultAriaLabel ??
+                                "Link to the result"
+                              }
+                              onClick={(e) => {
                                 // close the modal
                                 if (!e.shiftKey && !e.ctrlKey && !e.metaKey) {
-                                  onClose && onClose();
+                                  props.onClose?.();
                                 }
                               }}
                             >
@@ -386,7 +367,7 @@ export const DocSearchModal: Component<DocSearchModalProps> = ({
                               </span>
                               <span
                                 class="docsearch-modal-search-hits-item-trailing-icon-container"
-                                aria-hidden
+                                aria-hidden="true"
                               >
                                 <EnterIcon class="docsearch-modal-search-hits-item-trailing-icon" />
                               </span>
@@ -403,7 +384,7 @@ export const DocSearchModal: Component<DocSearchModalProps> = ({
         </main>
 
         <footer class="docsearch-modal-footer">
-          <DocSearchModalFooter translations={translations} />
+          <DocSearchModalFooter translations={props.translations} />
         </footer>
       </div>
     </div>

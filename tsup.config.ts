@@ -1,9 +1,29 @@
 import { defineConfig, Options } from "tsup";
-import { solidPlugin } from "esbuild-plugin-solid";
+import { transform } from "@solidjs/compiler";
+import type { Plugin } from "esbuild";
 // @ts-expect-error node built-in module
 import { readFileSync } from "node:fs";
+// @ts-expect-error node built-in module
+import { dirname } from "node:path";
 
 const VERSION = JSON.parse(readFileSync("package.json", "utf-8")).version;
+
+const solidPlugin: Plugin = {
+  name: "solid",
+  setup(build) {
+    build.onLoad({ filter: /\.tsx$/ }, ({ path }) => {
+      const { code } = transform(readFileSync(path, "utf-8"), {
+        filename: path,
+      });
+      return {
+        contents: code,
+        loader: "ts",
+        resolveDir: dirname(path),
+        watchFiles: [path],
+      };
+    });
+  },
+};
 
 export default defineConfig(
   (config) =>
@@ -13,9 +33,11 @@ export default defineConfig(
         entry: ["src/index.tsx"],
         format: ["esm", "cjs"],
         dts: true,
+        platform: "browser",
+        noExternal: ["solid-js", "@solidjs/web"],
         clean: !config.watch,
         minify: false,
-        esbuildPlugins: [solidPlugin()],
+        esbuildPlugins: [solidPlugin],
         env: {
           VERSION,
         },
@@ -46,7 +68,7 @@ export default defineConfig(
         noExternal: [/(.*)/],
         clean: !config.watch,
         minify: true,
-        esbuildPlugins: [solidPlugin()],
+        esbuildPlugins: [solidPlugin],
         env: {
           VERSION,
         },
@@ -63,7 +85,7 @@ export default defineConfig(
         format: ["esm"],
         clean: !config.watch,
         minify: true,
-        esbuildPlugins: [solidPlugin()],
+        esbuildPlugins: [solidPlugin],
         noExternal: [/(.*)/],
         outExtension: () => ({
           js: ".bundled.esm.js",

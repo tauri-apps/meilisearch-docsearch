@@ -214,20 +214,6 @@ export function deepClone<T>(object: T): T {
   return JSON.parse(JSON.stringify(object));
 }
 
-/**
- * Debounce a function to be executed only once after a timeout has passed.
- */
-export function debounce<F extends (...args: Parameters<F>) => ReturnType<F>>(
-  func: F,
-  waitFor: number = 300,
-): (...args: Parameters<F>) => void {
-  let timeout: number;
-  return (...args: Parameters<F>): void => {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => func(...args), waitFor);
-  };
-}
-
 export function isCtrl(key: string) {
   return /(ctrl|control|command|cmd|commandorcontrl|cmdorctrl)/i.test(key);
 }
