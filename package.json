@@ -2,6 +2,10 @@
   "name": "meilisearch-docsearch",
   "version": "0.8.0",
   "description": "A quick search component for meilisearch, inspired by algolia/docsearch.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tauri-apps/meilisearch-docsearch.git"
+  },
   "license": "MIT or Apache-2.0",
   "files": [
     "dist",
