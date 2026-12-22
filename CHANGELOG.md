@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.0]
+
+- [`6b49c97`](https://github.com/tauri-apps/meilisearch-docsearch/commit/6b49c97a7b44da9a75b19a1695f86429f7cb6b84) ([#227](https://github.com/tauri-apps/meilisearch-docsearch/pull/227) by [@amrbashir](https://github.com/tauri-apps/meilisearch-docsearch/../../amrbashir)) Migrate DocSearch to Solid 2. The `meilisearch-docsearch/solid` entry now requires a Solid 2 compiler and the `solid-js` and `@solidjs/web` 2.x runtimes.
+
 ## [0.8.1]
 
 - [`9ab8a37`](https://github.com/tauri-apps/meilisearch-docsearch/commit/9ab8a375610e6b3b1107605ca8973cb4ab9e4163) Use AbortController to cancel outdated search requests, preventing race conditions and reducing unnecessary network usage.
