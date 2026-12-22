@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.1]
+
+- [`9ab8a37`](https://github.com/tauri-apps/meilisearch-docsearch/commit/9ab8a375610e6b3b1107605ca8973cb4ab9e4163) Use AbortController to cancel outdated search requests, preventing race conditions and reducing unnecessary network usage.
+- [`9ab8a37`](https://github.com/tauri-apps/meilisearch-docsearch/commit/9ab8a375610e6b3b1107605ca8973cb4ab9e4163) fix CSS import when using `noUncheckedSideEffectImports`
+
 ## \[0.8.0]
 
 - [`5563edc`](https://github.com/tauri-apps/meilisearch-docsearch/commit/5563edcc0294dd4f5d12be71dd2a04aed8b373e0) ([#194](https://github.com/tauri-apps/meilisearch-docsearch/pull/194) by [@repeatedly](https://github.com/tauri-apps/meilisearch-docsearch/../../repeatedly)) Add `checkCompositionEvent` option to avoid unexpected input behaviour during IME composition.
