@@ -73,7 +73,7 @@
     "prettier": "3.5.3",
     "solid-js": "2.0.6",
     "tsup": "8.4.0",
-    "typescript": "5.8.3"
+    "typescript": "7.1.2"
   },
   "keywords": [
     "meilisearch",
