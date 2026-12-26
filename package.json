@@ -84,5 +84,5 @@
     "quicksearch",
     "quicksearchbar"
   ],
-  "packageManager": "pnpm@10.10.0"
+  "packageManager": "pnpm@12.31.0"
 }
